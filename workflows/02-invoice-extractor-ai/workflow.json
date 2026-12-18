@@ -1,0 +1,668 @@
+﻿{
+    "name":  "Invoice-inator / Fakturator",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "formTitle":  "Upload an invoice",
+                                         "formFields":  {
+                                                            "values":  [
+                                                                           {
+                                                                               "fieldLabel":  "invoice",
+                                                                               "fieldType":  "file",
+                                                                               "acceptFileTypes":  ".pdf"
+                                                                           }
+                                                                       ]
+                                                        },
+                                         "options":  {
+                                                         "appendAttribution":  false
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.formTrigger",
+                      "typeVersion":  2.8,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "id":  "2b85ab41-57e3-4152-88d5-c736c18058a9",
+                      "name":  "On form submission",
+                      "webhookId":  "90da2d2f-e5d7-4b4a-85a5-3e902b5938ec"
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "pdf",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.extractFromFile",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       320,
+                                       96
+                                   ],
+                      "id":  "a99d9eee-ea41-41b7-a6e9-e1f6d767db08",
+                      "name":  "Extract from File"
+                  },
+                  {
+                      "parameters":  {
+                                         "format":  "resolved",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.emailReadImap",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       0,
+                                       176
+                                   ],
+                      "id":  "47732dbe-c2a9-46f6-8da6-c3b975ebd0a2",
+                      "name":  "Email Trigger (IMAP)",
+                      "credentials":  {
+                                          "imap":  {
+                                                       "id":  "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+                                                       "name":  "IMAP account"
+                                                   }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const out = [];\n\nfor (const item of $input.all()) {\n  if (!item.binary) continue;\n\n  for (const [key, file] of Object.entries(item.binary)) {\n    if (file.mimeType === \u0027application/pdf\u0027) {\n      out.push({\n        json: {\n          ...item.json,\n          fileName: file.fileName || `${key}.pdf`,\n        },\n        binary: {\n          data: file,\n        },\n      });\n    }\n  }\n}\n\nreturn out;"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       176,
+                                       96
+                                   ],
+                      "id":  "a0e3d418-a535-4a43-83a2-5f3735d69e4f",
+                      "name":  "Code in JavaScript"
+                  },
+                  {
+                      "parameters":  {
+                                         "text":  "={{ $json.text }}",
+                                         "attributes":  {
+                                                            "attributes":  [
+                                                                               {
+                                                                                   "name":  "invoiceNumber",
+                                                                                   "description":  "Invoice number / numer faktury",
+                                                                                   "required":  true
+                                                                               },
+                                                                               {
+                                                                                   "name":  "sellerName",
+                                                                                   "description":  "Nazwa sprzedawcy",
+                                                                                   "required":  true
+                                                                               },
+                                                                               {
+                                                                                   "name":  "sellerNip",
+                                                                                   "description":  "Seller NIP / NIP sprzedającego",
+                                                                                   "required":  true
+                                                                               },
+                                                                               {
+                                                                                   "name":  "issueDate",
+                                                                                   "description":  "Issue date / data wystawienia",
+                                                                                   "required":  true
+                                                                               },
+                                                                               {
+                                                                                   "name":  "dueDate",
+                                                                                   "description":  "Due date / termin płatności",
+                                                                                   "required":  true
+                                                                               },
+                                                                               {
+                                                                                   "name":  "netAmount",
+                                                                                   "type":  "number",
+                                                                                   "description":  "Net amount / kwota netto",
+                                                                                   "required":  true
+                                                                               },
+                                                                               {
+                                                                                   "name":  "vatAmount",
+                                                                                   "type":  "number",
+                                                                                   "description":  "VAT amount / kwota VAT",
+                                                                                   "required":  true
+                                                                               },
+                                                                               {
+                                                                                   "name":  "grossAmount",
+                                                                                   "type":  "number",
+                                                                                   "description":  "Gross amount / kwota brutto",
+                                                                                   "required":  true
+                                                                               },
+                                                                               {
+                                                                                   "name":  "currency",
+                                                                                   "description":  "Currency / waluta",
+                                                                                   "required":  true
+                                                                               },
+                                                                               {
+                                                                                   "name":  "summary",
+                                                                                   "description":  "Summary / podsumowanie",
+                                                                                   "required":  true
+                                                                               },
+                                                                               {
+                                                                                   "name":  "bankAccount",
+                                                                                   "description":  "Bank account / konto bankowe",
+                                                                                   "required":  true
+                                                                               }
+                                                                           ]
+                                                        },
+                                         "options":  {
+                                                         "systemPromptTemplate":  "You are an expert extraction algorithm.\nOnly extract relevant information from the text.\nIf you do not know the value of an attribute asked to extract, you may omit the attribute\u0027s value."
+                                                     }
+                                     },
+                      "type":  "@n8n/n8n-nodes-langchain.informationExtractor",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       464,
+                                       96
+                                   ],
+                      "id":  "f1b30a34-ad1a-4a81-a198-44335168b911",
+                      "name":  "Information Extractor",
+                      "retryOnFail":  true,
+                      "maxTries":  3,
+                      "waitBetweenTries":  5000
+                  },
+                  {
+                      "parameters":  {
+                                         "modelName":  "models/gemini-3.5-flash-lite",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       464,
+                                       272
+                                   ],
+                      "id":  "d715f67f-597f-4493-abf6-557744220551",
+                      "name":  "Google Gemini Chat Model",
+                      "credentials":  {
+                                          "googlePalmApi":  {
+                                                                "id":  "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+                                                                "name":  "Google Gemini(PaLM) Api account"
+                                                            }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "value":  "REPLACE_WITH_YOUR_DATA_TABLE_ID",
+                                                             "mode":  "list",
+                                                             "cachedResultName":  "Invoices"
+                                                         },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "isMathValid":  "={{ Math.abs((Number($(\u0027Information Extractor\u0027).item.json.output.netAmount) + Number($(\u0027Information Extractor\u0027).item.json.output.vatAmount)) - Number($(\u0027Information Extractor\u0027).item.json.output.grossAmount)) \u003c= 0.05 }}",
+                                                                       "needsReview":  "={{ (Number($(\u0027Information Extractor\u0027).item.json.output.grossAmount) \u003e= 1000) || (Math.abs((Number($(\u0027Information Extractor\u0027).item.json.output.netAmount) + Number($(\u0027Information Extractor\u0027).item.json.output.vatAmount)) - Number($(\u0027Information Extractor\u0027).item.json.output.grossAmount)) \u003e 0.05) || ($(\u0027HTTP Request\u0027).item.json.result?.subject?.statusVat !== \u0027Czynny\u0027) || !($(\u0027HTTP Request\u0027).item.json.result?.subject?.accountNumbers || []).includes(($(\u0027Information Extractor\u0027).item.json.output.bankAccount || \u0027\u0027).replace(/\\D/g, \u0027\u0027)) }}",
+                                                                       "invoiceNumber":  "={{ $(\u0027Information Extractor\u0027).item.json.output.invoiceNumber }}",
+                                                                       "sellerName":  "={{ $(\u0027Information Extractor\u0027).item.json.output.sellerName }}",
+                                                                       "sellerNip":  "={{ $(\u0027Information Extractor\u0027).item.json.output.sellerNip }}",
+                                                                       "issueDate":  "={{ $(\u0027Information Extractor\u0027).item.json.output.issueDate }}",
+                                                                       "dueDate":  "={{ $(\u0027Information Extractor\u0027).item.json.output.dueDate }}",
+                                                                       "netAmount":  "={{ Number($(\u0027Information Extractor\u0027).item.json.output.netAmount) || 0 }}",
+                                                                       "vatAmount":  "={{ Number($(\u0027Information Extractor\u0027).item.json.output.vatAmount) || 0 }}",
+                                                                       "grossAmount":  "={{ Number($(\u0027Information Extractor\u0027).item.json.output.grossAmount) || 0 }}",
+                                                                       "currency":  "={{ $(\u0027Information Extractor\u0027).item.json.output.currency || \u0027PLN\u0027 }}",
+                                                                       "summary":  "={{ $(\u0027Information Extractor\u0027).item.json.output.summary }}"
+                                                                   },
+                                                         "matchingColumns":  [
+
+                                                                             ],
+                                                         "schema":  [
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "invoiceNumber",
+                                                                            "id":  "invoiceNumber",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "string"
+                                                                        },
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "sellerName",
+                                                                            "id":  "sellerName",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "string"
+                                                                        },
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "sellerNip",
+                                                                            "id":  "sellerNip",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "string"
+                                                                        },
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "issueDate",
+                                                                            "id":  "issueDate",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "string"
+                                                                        },
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "dueDate",
+                                                                            "id":  "dueDate",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "string"
+                                                                        },
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "netAmount",
+                                                                            "id":  "netAmount",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "number"
+                                                                        },
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "vatAmount",
+                                                                            "id":  "vatAmount",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "number"
+                                                                        },
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "grossAmount",
+                                                                            "id":  "grossAmount",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "number"
+                                                                        },
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "currency",
+                                                                            "id":  "currency",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "string"
+                                                                        },
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "isMathValid",
+                                                                            "id":  "isMathValid",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "boolean"
+                                                                        },
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "needsReview",
+                                                                            "id":  "needsReview",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "boolean"
+                                                                        },
+                                                                        {
+                                                                            "display":  true,
+                                                                            "displayName":  "summary",
+                                                                            "id":  "summary",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false,
+                                                                            "required":  false,
+                                                                            "type":  "string"
+                                                                        }
+                                                                    ],
+                                                         "attemptToConvertTypes":  false,
+                                                         "convertFieldsToString":  false
+                                                     },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       1200,
+                                       352
+                                   ],
+                      "id":  "6a681ee4-c8b1-4ff8-bedc-21f7fbdf2f84",
+                      "name":  "Insert row"
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  4
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "fe6ad2dc-4574-4e34-8d36-490c236931a3",
+                                                                                   "leftValue":  "={{ $json.needsReview }}",
+                                                                                   "operator":  {
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true,
+                                                                                                    "type":  "boolean"
+                                                                                                },
+                                                                                   "rightValue":  true
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       1328,
+                                       352
+                                   ],
+                      "id":  "01970f29-c823-43b0-8e96-2e45c27a3101",
+                      "name":  "If"
+                  },
+                  {
+                      "parameters":  {
+                                         "url":  "=https://wykazpodatnikowvat.mf.gov.pl/api/search/nip/{{ ($json.output.sellerNip || \u0027\u0027).replace(/\\D/g, \u0027\u0027) }}?date={{ $today.toFormat(\u0027yyyy-MM-dd\u0027) }}",
+                                         "options":  {
+                                                         "timeout":  10000
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       752,
+                                       96
+                                   ],
+                      "id":  "2a8bc0ea-eb7f-4553-9bce-db2678b1ae42",
+                      "name":  "HTTP Request",
+                      "retryOnFail":  true,
+                      "maxTries":  3,
+                      "waitBetweenTries":  5000,
+                      "onError":  "continueRegularOutput"
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "get",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "value":  "REPLACE_WITH_YOUR_DATA_TABLE_ID",
+                                                             "mode":  "list",
+                                                             "cachedResultName":  "Invoices"
+                                                         },
+                                         "matchType":  "allConditions",
+                                         "filters":  {
+                                                         "conditions":  [
+                                                                            {
+                                                                                "keyName":  "invoiceNumber",
+                                                                                "keyValue":  "={{ $(\u0027Information Extractor\u0027).item.json.output.invoiceNumber }}"
+                                                                            },
+                                                                            {
+                                                                                "keyName":  "sellerNip",
+                                                                                "keyValue":  "={{ $(\u0027Information Extractor\u0027).item.json.output.sellerNip }}"
+                                                                            }
+                                                                        ]
+                                                     },
+                                         "limit":  1
+                                     },
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       880,
+                                       256
+                                   ],
+                      "id":  "12dea9b9-6baf-427e-9019-37037bb2b261",
+                      "name":  "Get row(s)",
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  4
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "82ca7ffd-8a67-4a24-a634-531cc09d4911",
+                                                                                   "leftValue":  "={{ Boolean($json.id) }}",
+                                                                                   "rightValue":  "",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       1040,
+                                       272
+                                   ],
+                      "id":  "8075c7cc-c657-45d4-9836-329481a860fd",
+                      "name":  "If1"
+                  },
+                  {
+                      "parameters":  {
+                                         "fromEmail":  "accounting@example.com",
+                                         "toEmail":  "accounting@example.com",
+                                         "subject":  "=[DO WERYFIKACJI] Faktura {{ $json.invoiceNumber }} — {{ $json.grossAmount }} {{ $json.currency }} ({{ $json.sellerName }})",
+                                         "emailFormat":  "text",
+                                         "text":  "=Faktura do ręcznej weryfikacji\nPowód: {{ !$json.isMathValid ? \u0027Niezgodność rachunkowa (netto + VAT ≠ brutto)\u0027 : \u0027Kwota brutto ≥ 1000\u0027 }}\n\nNumer faktury: {{ $json.invoiceNumber }}\nSprzedawca: {{ $json.sellerName }} (NIP: {{ $json.sellerNip }})\nData wystawienia: {{ $json.issueDate }}\nTermin płatności: {{ $json.dueDate }}\n\nNetto: {{ $json.netAmount }} {{ $json.currency }}\nVAT: {{ $json.vatAmount }} {{ $json.currency }}\nBrutto: {{ $json.grossAmount }} {{ $json.currency }}\nZgodność rachunkowa: {{ $json.isMathValid ? \u0027OK (netto + VAT = brutto)\u0027 : \u0027BŁĄD — sprawdź kwoty!\u0027 }}\n\nOpis: {{ $json.summary }}",
+                                         "options":  {
+                                                         "appendAttribution":  false
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.emailSend",
+                      "typeVersion":  2.1,
+                      "position":  [
+                                       1536,
+                                       336
+                                   ],
+                      "id":  "a6c0f84e-b655-40ea-a5cb-27c856dd4c87",
+                      "name":  "Send E-Mail (success)",
+                      "webhookId":  "7dd3b131-06dd-45c3-a312-cb845132a53c",
+                      "retryOnFail":  true,
+                      "maxTries":  3,
+                      "waitBetweenTries":  5000,
+                      "credentials":  {
+                                          "smtp":  {
+                                                       "id":  "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+                                                       "name":  "SMTP account"
+                                                   }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "fromEmail":  "accounting@example.com",
+                                         "toEmail":  "accounting@example.com",
+                                         "subject":  "=[DUPLIKAT] Faktura {{ $json.invoiceNumber }} — {{ $json.grossAmount }} {{ $json.currency }} ({{ $json.sellerName }})",
+                                         "emailFormat":  "text",
+                                         "text":  "=Faktura do ręcznej weryfikacji\nPowód: Ta faktura (ten sam numer i NIP) istnieje już w bazie (ID: {{ $json.id }}).\n\nNumer faktury: {{ $json.invoiceNumber }}\nSprzedawca: {{ $json.sellerName }} (NIP: {{ $json.sellerNip }})\nData wystawienia: {{ $json.issueDate }}\nTermin płatności: {{ $json.dueDate }}\n\nNetto: {{ $json.netAmount }} {{ $json.currency }}\nVAT: {{ $json.vatAmount }} {{ $json.currency }}\nBrutto: {{ $json.grossAmount }} {{ $json.currency }}\nZgodność rachunkowa: {{ $json.isMathValid ? \u0027OK (netto + VAT = brutto)\u0027 : \u0027BŁĄD — sprawdź kwoty!\u0027 }}\n\nOpis: {{ $json.summary }}",
+                                         "options":  {
+                                                         "appendAttribution":  false
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.emailSend",
+                      "typeVersion":  2.1,
+                      "position":  [
+                                       1296,
+                                       176
+                                   ],
+                      "id":  "2093df3b-7448-4a3d-81d3-f80b4a201ae2",
+                      "name":  "Send an Email (duplicate warning)",
+                      "webhookId":  "626e4680-f670-4d14-8ed6-b6276135e436",
+                      "retryOnFail":  true,
+                      "maxTries":  3,
+                      "waitBetweenTries":  5000,
+                      "credentials":  {
+                                          "smtp":  {
+                                                       "id":  "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+                                                       "name":  "SMTP account"
+                                                   }
+                                      }
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "On form submission":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Code in JavaScript",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Email Trigger (IMAP)":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Code in JavaScript",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Code in JavaScript":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Extract from File",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Google Gemini Chat Model":  {
+                                                         "ai_languageModel":  [
+                                                                                  [
+                                                                                      {
+                                                                                          "node":  "Information Extractor",
+                                                                                          "type":  "ai_languageModel",
+                                                                                          "index":  0
+                                                                                      }
+                                                                                  ]
+                                                                              ]
+                                                     },
+                        "Extract from File":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Information Extractor",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "Information Extractor":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "HTTP Request",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Insert row":  {
+                                           "main":  [
+                                                        [
+                                                            {
+                                                                "node":  "If",
+                                                                "type":  "main",
+                                                                "index":  0
+                                                            }
+                                                        ]
+                                                    ]
+                                       },
+                        "If":  {
+                                   "main":  [
+                                                [
+                                                    {
+                                                        "node":  "Send E-Mail (success)",
+                                                        "type":  "main",
+                                                        "index":  0
+                                                    }
+                                                ]
+                                            ]
+                               },
+                        "HTTP Request":  {
+                                             "main":  [
+                                                          [
+                                                              {
+                                                                  "node":  "Get row(s)",
+                                                                  "type":  "main",
+                                                                  "index":  0
+                                                              }
+                                                          ]
+                                                      ]
+                                         },
+                        "Get row(s)":  {
+                                           "main":  [
+                                                        [
+                                                            {
+                                                                "node":  "If1",
+                                                                "type":  "main",
+                                                                "index":  0
+                                                            }
+                                                        ]
+                                                    ]
+                                       },
+                        "If1":  {
+                                    "main":  [
+                                                 [
+                                                     {
+                                                         "node":  "Send an Email (duplicate warning)",
+                                                         "type":  "main",
+                                                         "index":  0
+                                                     }
+                                                 ],
+                                                 [
+                                                     {
+                                                         "node":  "Insert row",
+                                                         "type":  "main",
+                                                         "index":  0
+                                                     }
+                                                 ]
+                                             ]
+                                }
+                    },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "timezone":  "Europe/Warsaw"
+                 },
+    "meta":  {
+
+             },
+    "tags":  [
+
+             ]
+}
