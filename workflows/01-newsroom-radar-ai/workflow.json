@@ -1,0 +1,900 @@
+﻿{
+    "name":  "Newsroom Radar AI",
+    "nodes":  [
+                  {
+                      "parameters":  {
+
+                                     },
+                      "type":  "n8n-nodes-base.manualTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       -832,
+                                       80
+                                   ],
+                      "id":  "1f10a0b9-1d56-4bb8-bd51-5792c227ff3a",
+                      "name":  "When clicking ‘Execute workflow’"
+                  },
+                  {
+                      "parameters":  {
+                                         "url":  "={{ $json.feeds }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.rssFeedRead",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       -176,
+                                       80
+                                   ],
+                      "id":  "7981235c-587b-490e-9cbd-88e221fcad46",
+                      "name":  "RSS Read",
+                      "retryOnFail":  true,
+                      "maxTries":  3,
+                      "waitBetweenTries":  5000,
+                      "onError":  "continueRegularOutput"
+                  },
+                  {
+                      "parameters":  {
+                                         "maxItems":  20
+                                     },
+                      "type":  "n8n-nodes-base.limit",
+                      "typeVersion":  1,
+                      "position":  [
+                                       80,
+                                       80
+                                   ],
+                      "id":  "5d2213f7-2d1d-4a51-aa86-2125f758a1f4",
+                      "name":  "Limit"
+                  },
+                  {
+                      "parameters":  {
+                                         "jsonSchemaExample":  "{\n  \"pilne\": [\n    {\n      \"index\": 0,\n      \"pilnosc\": 4,\n      \"kategoria\": \"komunikacja\",\n      \"powod\": \"Jedno zdanie, dlaczego to pilne\"\n    }\n  ]\n}",
+                                         "autoFix":  true
+                                     },
+                      "type":  "@n8n/n8n-nodes-langchain.outputParserStructured",
+                      "typeVersion":  1.3,
+                      "position":  [
+                                       464,
+                                       256
+                                   ],
+                      "id":  "a7247c0d-465d-438f-a574-228953611561",
+                      "name":  "Structured Output Parser"
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  4
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "d5132c34-e976-4aeb-acd0-4b5b40f991ab",
+                                                                                   "leftValue":  "={{ $(\u0027Split Out1\u0027).item.json.pilnosc }}",
+                                                                                   "operator":  {
+                                                                                                    "operation":  "gte",
+                                                                                                    "type":  "number"
+                                                                                                },
+                                                                                   "rightValue":  4
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       1248,
+                                       80
+                                   ],
+                      "id":  "c3a16f41-59fb-44fb-b57a-434ddcedb87a",
+                      "name":  "If"
+                  },
+                  {
+                      "parameters":  {
+                                         "fromEmail":  "newsroom@example.com",
+                                         "toEmail":  "newsroom@example.com",
+                                         "subject":  "=[PILNE {{ $(\u0027Split Out1\u0027).item.json.pilnosc }}/5] {{ $(\u0027Aggregate\u0027).first().json.items[$(\u0027Split Out1\u0027).item.json.index].title }}",
+                                         "emailFormat":  "text",
+                                         "text":  "=Kategoria: {{ $(\u0027Split Out1\u0027).item.json.kategoria }}\nPilność: {{ $(\u0027Split Out1\u0027).item.json.pilnosc }}/5\nPowód: {{ $(\u0027Split Out1\u0027).item.json.powod }}\n\nLEAD RADIOWY:\n{{ $(\u0027LLM Lead Writer\u0027).item.json.output.lead_radiowy }}\n\nPOST FB:\n{{ $(\u0027LLM Lead Writer\u0027).item.json.output.post_fb }}\n\nŹródło: {{ $(\u0027Aggregate\u0027).first().json.items[$(\u0027Split Out1\u0027).item.json.index].link }}",
+                                         "options":  {
+                                                         "appendAttribution":  false
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.emailSend",
+                      "typeVersion":  2.1,
+                      "position":  [
+                                       1456,
+                                       64
+                                   ],
+                      "id":  "d9cef083-75c7-477f-9157-23d7c9e5a183",
+                      "name":  "Send an Email",
+                      "webhookId":  "9c00c92e-ab50-47f1-8b2f-0ef0dc0108fd",
+                      "retryOnFail":  true,
+                      "maxTries":  3,
+                      "waitBetweenTries":  5000,
+                      "credentials":  {
+                                          "smtp":  {
+                                                       "id":  "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+                                                       "name":  "SMTP account"
+                                                   }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "removeItemsSeenInPreviousExecutions",
+                                         "dedupeValue":  "={{ $json.link }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.removeDuplicates",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -48,
+                                       80
+                                   ],
+                      "id":  "7cbbef66-44ab-4450-9a58-da5c57e63593",
+                      "name":  "Remove Duplicates"
+                  },
+                  {
+                      "parameters":  {
+                                         "rules":  {
+                                                       "values":  [
+                                                                      {
+                                                                          "conditions":  {
+                                                                                             "options":  {
+                                                                                                             "caseSensitive":  true,
+                                                                                                             "leftValue":  "",
+                                                                                                             "typeValidation":  "strict",
+                                                                                                             "version":  4
+                                                                                                         },
+                                                                                             "conditions":  [
+                                                                                                                {
+                                                                                                                    "leftValue":  "={{  $json.miasto }}",
+                                                                                                                    "rightValue":  "warszawa",
+                                                                                                                    "operator":  {
+                                                                                                                                     "type":  "string",
+                                                                                                                                     "operation":  "equals"
+                                                                                                                                 },
+                                                                                                                    "id":  "50cafb50-3d97-49d1-b44b-c4e42e374403"
+                                                                                                                }
+                                                                                                            ],
+                                                                                             "combinator":  "and"
+                                                                                         },
+                                                                          "renameOutput":  true,
+                                                                          "outputKey":  "Warszawa"
+                                                                      },
+                                                                      {
+                                                                          "conditions":  {
+                                                                                             "options":  {
+                                                                                                             "caseSensitive":  true,
+                                                                                                             "leftValue":  "",
+                                                                                                             "typeValidation":  "strict",
+                                                                                                             "version":  4
+                                                                                                         },
+                                                                                             "conditions":  [
+                                                                                                                {
+                                                                                                                    "id":  "564edd2e-b513-4290-b2ae-ac5fae3a560c",
+                                                                                                                    "leftValue":  "={{  $json.miasto }}",
+                                                                                                                    "rightValue":  "radom",
+                                                                                                                    "operator":  {
+                                                                                                                                     "type":  "string",
+                                                                                                                                     "operation":  "equals",
+                                                                                                                                     "name":  "filter.operator.equals"
+                                                                                                                                 }
+                                                                                                                }
+                                                                                                            ],
+                                                                                             "combinator":  "and"
+                                                                                         },
+                                                                          "renameOutput":  true,
+                                                                          "outputKey":  "Radom"
+                                                                      }
+                                                                  ]
+                                                   },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.switch",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       -528,
+                                       80
+                                   ],
+                      "id":  "0e121212-aae1-42b0-b3fe-9ed99ad88e1a",
+                      "name":  "Switch"
+                  },
+                  {
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "19df3431-8fad-4348-abf0-418d6c07d367",
+                                                                                     "name":  "miasto",
+                                                                                     "value":  "warszawa",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       -688,
+                                       80
+                                   ],
+                      "id":  "2cc951f7-235c-4856-8004-8bb7127b0331",
+                      "name":  "Config"
+                  },
+                  {
+                      "parameters":  {
+                                         "mode":  "raw",
+                                         "jsonOutput":  "{\n  \"feeds\": [\n    \"https://news.google.com/rss/search?q=(site:radioradom.pl+OR+site:radiorekord.pl+OR+site:radom.eska.pl+OR+site:radioplus.com.pl)+Radom+when:2d\u0026hl=pl\u0026gl=PL\u0026ceid=PL:pl\",\n    \"https://news.google.com/rss/search?q=(site:zebrra.tv+OR+site:warszawa.tvp.pl)+Radom+when:2d\u0026hl=pl\u0026gl=PL\u0026ceid=PL:pl\",\n    \"https://news.google.com/rss/search?q=(site:echodnia.eu+OR+site:radom.wyborcza.pl+OR+site:radom.naszemiasto.pl)+Radom+when:1d\u0026hl=pl\u0026gl=PL\u0026ceid=PL:pl\",\n    \"https://news.google.com/rss/search?q=(site:cozadzien.pl+OR+site:twojradom.pl+OR+site:radom24.pl)+when:1d\u0026hl=pl\u0026gl=PL\u0026ceid=PL:pl\",\n    \"https://news.google.com/rss/search?q=(site:radom.pl+OR+site:mzdik.pl+OR+site:mazowiecka.policja.gov.pl)+Radom+when:3d\u0026hl=pl\u0026gl=PL\u0026ceid=PL:pl\",\n    \"https://news.google.com/rss/search?q=(site:pap.pl+OR+site:samorzad.pap.pl)+Radom+when:3d\u0026hl=pl\u0026gl=PL\u0026ceid=PL:pl\"\n  ]\n}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       -416,
+                                       -80
+                                   ],
+                      "id":  "445acf33-4743-46ea-9dc2-c567b976c331",
+                      "name":  "RSS SRC Radom"
+                  },
+                  {
+                      "parameters":  {
+                                         "mode":  "raw",
+                                         "jsonOutput":  "{\n  \"feeds\": [\n    \"https://tvn24.pl/tvnwarszawa/najnowsze.xml\",\n    \"https://warszawawpigulce.pl/feed/\",\n    \"https://news.google.com/rss/search?q=(site:warszawa.eska.pl+OR+site:radiokolor.pl+OR+site:rdc.pl)+Warszawa+when:1d\u0026hl=pl\u0026gl=PL\u0026ceid=PL:pl\",\n    \"https://news.google.com/rss/search?q=(site:warszawa.tvp.pl+OR+site:warszawa.wyborcza.pl+OR+site:warszawa.naszemiasto.pl)+when:1d\u0026hl=pl\u0026gl=PL\u0026ceid=PL:pl\",\n    \"https://news.google.com/rss/search?q=(site:raportwarszawski.pl+OR+site:tustolica.pl+OR+site:miejskireporter.pl)+when:1d\u0026hl=pl\u0026gl=PL\u0026ceid=PL:pl\",\n    \"https://news.google.com/rss/search?q=(site:um.warszawa.pl+OR+site:wtp.waw.pl+OR+site:ksp.policja.gov.pl)+when:2d\u0026hl=pl\u0026gl=PL\u0026ceid=PL:pl\",\n    \"https://news.google.com/rss/search?q=(site:pap.pl+OR+site:samorzad.pap.pl)+Warszawa+when:2d\u0026hl=pl\u0026gl=PL\u0026ceid=PL:pl\"\n  ]\n}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       -416,
+                                       208
+                                   ],
+                      "id":  "556e6bc8-03c4-4a68-89ab-8311a6cc4a79",
+                      "name":  "RSS Src WWA"
+                  },
+                  {
+                      "parameters":  {
+                                         "fieldToSplitOut":  "feeds",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.splitOut",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       -304,
+                                       80
+                                   ],
+                      "id":  "24f58be8-56b4-40ae-be61-bd10fae88f41",
+                      "name":  "Split Out"
+                  },
+                  {
+                      "parameters":  {
+                                         "rule":  {
+                                                      "interval":  [
+                                                                       {
+                                                                           "field":  "cronExpression",
+                                                                           "expression":  "0 */30 6-22 * * *"
+                                                                       }
+                                                                   ]
+                                                  }
+                                     },
+                      "id":  "c1d01c67-d5a7-4fff-b318-c4611cd04e40",
+                      "name":  "Schedule Every 30m (06-22)",
+                      "type":  "n8n-nodes-base.scheduleTrigger",
+                      "typeVersion":  1.4,
+                      "position":  [
+                                       -832,
+                                       224
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "cachedResultName":  "Newsroom Dispatches",
+                                                             "mode":  "id",
+                                                             "value":  "REPLACE_WITH_YOUR_DATA_TABLE_ID"
+                                                         },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "category":  "={{ $(\u0027Split Out1\u0027).item.json.kategoria }}",
+                                                                       "city":  "={{ $(\u0027Config\u0027).first().json.miasto }}",
+                                                                       "fbPost":  "={{ $(\u0027LLM Lead Writer\u0027).item.json.output.post_fb }}",
+                                                                       "isUrgent":  "={{ $(\u0027Split Out1\u0027).item.json.pilnosc \u003e= 4 }}",
+                                                                       "radioLead":  "={{ $(\u0027LLM Lead Writer\u0027).item.json.output.lead_radiowy }}",
+                                                                       "sourceUrl":  "={{ $(\u0027Aggregate\u0027).first().json.items[$(\u0027Split Out1\u0027).item.json.index].link }}",
+                                                                       "title":  "={{ $(\u0027Aggregate\u0027).first().json.items[$(\u0027Split Out1\u0027).item.json.index].title }}",
+                                                                       "urgency":  "={{ $(\u0027Split Out1\u0027).item.json.pilnosc }}"
+                                                                   },
+                                                         "matchingColumns":  [
+
+                                                                             ],
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "city",
+                                                                            "displayName":  "city",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "title",
+                                                                            "displayName":  "title",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "category",
+                                                                            "displayName":  "category",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "urgency",
+                                                                            "displayName":  "urgency",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "number",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "radioLead",
+                                                                            "displayName":  "radioLead",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "fbPost",
+                                                                            "displayName":  "fbPost",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "sourceUrl",
+                                                                            "displayName":  "sourceUrl",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "isUrgent",
+                                                                            "displayName":  "isUrgent",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "boolean",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        }
+                                                                    ],
+                                                         "attemptToConvertTypes":  false,
+                                                         "convertFieldsToString":  false
+                                                     },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "90d7bd0b-e5ff-491e-9be7-976bc3c75972",
+                      "name":  "Log Dispatch to Data Table",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       1120,
+                                       80
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+
+                                     },
+                      "id":  "c76a1d46-3579-4275-bd7e-4fd34b0464a9",
+                      "name":  "On Workflow Error",
+                      "type":  "n8n-nodes-base.errorTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       -832,
+                                       448
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "fromEmail":  "newsroom@example.com",
+                                         "toEmail":  "newsroom@example.com",
+                                         "subject":  "=[BŁĄD n8n] {{ $json.workflow.name }} — {{ $json.execution.lastNodeExecuted }}",
+                                         "emailFormat":  "text",
+                                         "text":  "=Workflow: {{ $json.workflow.name }}\nKlocek: {{ $json.execution.lastNodeExecuted }}\nBłąd: {{ $json.execution.error.message }}\nExecution ID: {{ $json.execution.id }}",
+                                         "options":  {
+                                                         "appendAttribution":  false
+                                                     }
+                                     },
+                      "id":  "bf3ef37a-7dbc-4aad-a1f5-cff6486f3125",
+                      "name":  "Send Error Alert",
+                      "type":  "n8n-nodes-base.emailSend",
+                      "typeVersion":  2.1,
+                      "position":  [
+                                       -576,
+                                       448
+                                   ],
+                      "webhookId":  "371cbcc1-6f81-454a-9f1b-4d84b0baced3",
+                      "credentials":  {
+                                          "smtp":  {
+                                                       "id":  "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+                                                       "name":  "SMTP account"
+                                                   }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "aggregate":  "aggregateAllItemData",
+                                         "destinationFieldName":  "items",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.aggregate",
+                      "typeVersion":  1,
+                      "position":  [
+                                       240,
+                                       80
+                                   ],
+                      "id":  "7a59ae55-29c9-4bd3-ae27-331bf7fc505b",
+                      "name":  "Aggregate"
+                  },
+                  {
+                      "parameters":  {
+                                         "promptType":  "define",
+                                         "text":  "=Jesteś wydawcą w radiu dla miasta: {{ $(\u0027Config\u0027).first().json.miasto }}.\nOceń pilność poniższych wiadomości w skali 1-5 (5 = breaking news, 1-2 = PR/mało ważne).\nZwróć TYLKO pozycje z pilnością \u003e= 4. Jeśli żadna nie jest pilna, zwróć pustą tablicę [].\n\nLista:\n{{ $json.items.map((item, i) =\u003e `[${i}] ${item.title} — ${(item.contentSnippet || \u0027\u0027).slice(0, 140)}`).join(\u0027\\n\u0027) }}",
+                                         "hasOutputParser":  true,
+                                         "batching":  {
+                                                          "batchSize":  1,
+                                                          "delayBetweenBatches":  13000
+                                                      }
+                                     },
+                      "type":  "@n8n/n8n-nodes-langchain.chainLlm",
+                      "typeVersion":  1.9,
+                      "position":  [
+                                       400,
+                                       80
+                                   ],
+                      "id":  "5ab37910-c41e-48e0-aaef-462234e7db43",
+                      "name":  "LLM Triage",
+                      "retryOnFail":  true,
+                      "maxTries":  3,
+                      "waitBetweenTries":  5000
+                  },
+                  {
+                      "parameters":  {
+                                         "fieldToSplitOut":  "output.pilne",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.splitOut",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       704,
+                                       80
+                                   ],
+                      "id":  "8746b8b8-f2cf-4d34-a52a-3bd774906d0f",
+                      "name":  "Split Out1"
+                  },
+                  {
+                      "parameters":  {
+                                         "promptType":  "define",
+                                         "text":  "=Jesteś wydawcą w radiu dla miasta {{ $(\u0027Config\u0027).first().json.miasto }}.\nNa podstawie poniższej pilnej wiadomości (ocena {{ $json.pilnosc }}/5, powód: {{ $json.powod }}) napisz:\n- lead_radiowy: maks. 2 krótkie, dynamiczne zdania do przeczytania na antenie (naturalny język mówiony).\n- post_fb: 1–2 zdania zajawki + krótkie pytanie pod komentarze.\n\nNie dopowiadaj faktów spoza tekstu.\nTytuł: {{ $(\u0027Aggregate\u0027).first().json.items[$json.index].title }}\nOpis: {{ $(\u0027Aggregate\u0027).first().json.items[$json.index].contentSnippet || $(\u0027Aggregate\u0027).first().json.items[$json.index].content || \u0027Brak opisu\u0027 }}",
+                                         "hasOutputParser":  true,
+                                         "messages":  {
+                                                          "messageValues":  [
+
+                                                                            ]
+                                                      },
+                                         "batching":  {
+                                                          "batchSize":  1,
+                                                          "delayBetweenBatches":  13000
+                                                      }
+                                     },
+                      "type":  "@n8n/n8n-nodes-langchain.chainLlm",
+                      "typeVersion":  1.9,
+                      "position":  [
+                                       848,
+                                       80
+                                   ],
+                      "id":  "9493479e-0f01-4090-bfb1-1867a0e48fe8",
+                      "name":  "LLM Lead Writer",
+                      "retryOnFail":  true,
+                      "maxTries":  3,
+                      "waitBetweenTries":  5000
+                  },
+                  {
+                      "parameters":  {
+                                         "jsonSchemaExample":  "{\n  \"lead_radiowy\": \"Krótki, dwuzdaniowy lead gotowy do przeczytania na antenie.\",\n  \"post_fb\": \"Krótka zajawka na Facebooka z pytaniem do słuchaczy.\"\n}",
+                                         "autoFix":  true
+                                     },
+                      "type":  "@n8n/n8n-nodes-langchain.outputParserStructured",
+                      "typeVersion":  1.3,
+                      "position":  [
+                                       912,
+                                       256
+                                   ],
+                      "id":  "02818d89-8ceb-4afb-8a23-70a15ac8e5f8",
+                      "name":  "Structured Output Parser1"
+                  },
+                  {
+                      "parameters":  {
+                                         "modelName":  "models/gemini-3.5-flash-lite",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       848,
+                                       432
+                                   ],
+                      "id":  "7aaf9eed-42f8-4c3a-a796-7a785ea1187b",
+                      "name":  "Gemini",
+                      "credentials":  {
+                                          "googlePalmApi":  {
+                                                                "id":  "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+                                                                "name":  "Google Gemini(PaLM) Api account"
+                                                            }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "modelName":  "models/gemini-3.5-flash-lite",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       400,
+                                       432
+                                   ],
+                      "id":  "daeb8f29-72cd-4369-b0e3-f83870f19aef",
+                      "name":  "Gemini1",
+                      "credentials":  {
+                                          "googlePalmApi":  {
+                                                                "id":  "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+                                                                "name":  "Google Gemini(PaLM) Api account"
+                                                            }
+                                      }
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "When clicking ‘Execute workflow’":  {
+                                                                 "main":  [
+                                                                              [
+                                                                                  {
+                                                                                      "node":  "Config",
+                                                                                      "type":  "main",
+                                                                                      "index":  0
+                                                                                  }
+                                                                              ]
+                                                                          ]
+                                                             },
+                        "RSS Read":  {
+                                         "main":  [
+                                                      [
+                                                          {
+                                                              "node":  "Remove Duplicates",
+                                                              "type":  "main",
+                                                              "index":  0
+                                                          }
+                                                      ]
+                                                  ]
+                                     },
+                        "Limit":  {
+                                      "main":  [
+                                                   [
+                                                       {
+                                                           "node":  "Aggregate",
+                                                           "type":  "main",
+                                                           "index":  0
+                                                       }
+                                                   ]
+                                               ]
+                                  },
+                        "Structured Output Parser":  {
+                                                         "ai_outputParser":  [
+                                                                                 [
+                                                                                     {
+                                                                                         "node":  "LLM Triage",
+                                                                                         "type":  "ai_outputParser",
+                                                                                         "index":  0
+                                                                                     }
+                                                                                 ]
+                                                                             ]
+                                                     },
+                        "If":  {
+                                   "main":  [
+                                                [
+                                                    {
+                                                        "node":  "Send an Email",
+                                                        "type":  "main",
+                                                        "index":  0
+                                                    }
+                                                ],
+                                                [
+
+                                                ]
+                                            ]
+                               },
+                        "Remove Duplicates":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Limit",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "Config":  {
+                                       "main":  [
+                                                    [
+                                                        {
+                                                            "node":  "Switch",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ]
+                                                ]
+                                   },
+                        "RSS Src WWA":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Split Out",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Switch":  {
+                                       "main":  [
+                                                    [
+                                                        {
+                                                            "node":  "RSS Src WWA",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ],
+                                                    [
+                                                        {
+                                                            "node":  "RSS SRC Radom",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ]
+                                                ]
+                                   },
+                        "RSS SRC Radom":  {
+                                              "main":  [
+                                                           [
+                                                               {
+                                                                   "node":  "Split Out",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                          },
+                        "Split Out":  {
+                                          "main":  [
+                                                       [
+                                                           {
+                                                               "node":  "RSS Read",
+                                                               "type":  "main",
+                                                               "index":  0
+                                                           }
+                                                       ]
+                                                   ]
+                                      },
+                        "Schedule Every 30m (06-22)":  {
+                                                           "main":  [
+                                                                        [
+                                                                            {
+                                                                                "node":  "Config",
+                                                                                "type":  "main",
+                                                                                "index":  0
+                                                                            }
+                                                                        ]
+                                                                    ]
+                                                       },
+                        "Log Dispatch to Data Table":  {
+                                                           "main":  [
+                                                                        [
+                                                                            {
+                                                                                "node":  "If",
+                                                                                "type":  "main",
+                                                                                "index":  0
+                                                                            }
+                                                                        ]
+                                                                    ]
+                                                       },
+                        "On Workflow Error":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Send Error Alert",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "Aggregate":  {
+                                          "main":  [
+                                                       [
+                                                           {
+                                                               "node":  "LLM Triage",
+                                                               "type":  "main",
+                                                               "index":  0
+                                                           }
+                                                       ]
+                                                   ]
+                                      },
+                        "LLM Triage":  {
+                                           "main":  [
+                                                        [
+                                                            {
+                                                                "node":  "Split Out1",
+                                                                "type":  "main",
+                                                                "index":  0
+                                                            }
+                                                        ]
+                                                    ]
+                                       },
+                        "Split Out1":  {
+                                           "main":  [
+                                                        [
+                                                            {
+                                                                "node":  "LLM Lead Writer",
+                                                                "type":  "main",
+                                                                "index":  0
+                                                            }
+                                                        ]
+                                                    ]
+                                       },
+                        "Structured Output Parser1":  {
+                                                          "ai_outputParser":  [
+                                                                                  [
+                                                                                      {
+                                                                                          "node":  "LLM Lead Writer",
+                                                                                          "type":  "ai_outputParser",
+                                                                                          "index":  0
+                                                                                      }
+                                                                                  ]
+                                                                              ]
+                                                      },
+                        "LLM Lead Writer":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Log Dispatch to Data Table",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Gemini":  {
+                                       "ai_languageModel":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "LLM Lead Writer",
+                                                                        "type":  "ai_languageModel",
+                                                                        "index":  0
+                                                                    },
+                                                                    {
+                                                                        "node":  "Structured Output Parser1",
+                                                                        "type":  "ai_languageModel",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                   },
+                        "Gemini1":  {
+                                        "ai_languageModel":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "LLM Triage",
+                                                                         "type":  "ai_languageModel",
+                                                                         "index":  0
+                                                                     },
+                                                                     {
+                                                                         "node":  "Structured Output Parser",
+                                                                         "type":  "ai_languageModel",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                    }
+                    },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate",
+                     "availableInMCP":  true,
+                     "timezone":  "Europe/Warsaw"
+                 },
+    "meta":  {
+
+             },
+    "nodeGroups":  [
+
+                   ],
+    "tags":  [
+                 {
+                     "updatedAt":  "2026-12-18T18:22:48.819Z",
+                     "createdAt":  "2026-12-18T18:22:48.819Z",
+                     "id":  "Ao7Xm8Hr0eafiY3l",
+                     "name":  "newsroom"
+                 },
+                 {
+                     "updatedAt":  "2026-12-18T18:22:48.822Z",
+                     "createdAt":  "2026-12-18T18:22:48.822Z",
+                     "id":  "vltjuHNQ4NYNoX5j",
+                     "name":  "ai"
+                 },
+                 {
+                     "updatedAt":  "2026-12-18T18:22:48.824Z",
+                     "createdAt":  "2026-12-18T18:22:48.824Z",
+                     "id":  "81FzaPJhlTMyW6fV",
+                     "name":  "rss"
+                 }
+             ]
+}

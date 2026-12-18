@@ -1,0 +1,17 @@
+# n8n Automations
+
+Production-oriented AI and workflow automation templates built in **n8n** — focused on practical business and media use cases (LLM batch triage, structured outputs, data tables, error handling).
+
+## Workflows
+
+| # | Workflow | What it does | Key stack |
+|---|---|---|---|
+| 01 | [Newsroom Radar AI](./workflows/01-newsroom-radar-ai/) | Local RSS monitoring (Warsaw/Radom), LLM Batch Triage, radio lead & FB post generation, Data Table logging, SMTP alerts | `n8n`, `Gemini API`, `Data Tables`, `SMTP` |
+
+## Usage
+
+Each folder under `workflows/` contains a sanitized `workflow.json` (no API keys, credentials, or instance IDs) and a short `README.md` with setup instructions. Import any `workflow.json` directly into n8n (`Workflows → Import from File`) and attach your own credentials.
+
+---
+
+**Aleksander Ruszkowski** — [ruszkowski.dev](https://ruszkowski.dev) · [LinkedIn](https://www.linkedin.com/in/aleksander-ruszkowski/) · [GitHub](https://github.com/olsonnx)
