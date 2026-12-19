@@ -1,0 +1,478 @@
+{
+  "name": "Webhook Lead API",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "leads",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4910630d-1108-4401-86dc-a23229844e47",
+      "name": "Webhook",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_YOUR_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "bccf5589-5035-430e-b69c-87089dee8006",
+              "leftValue": "={{ ($json.body?.name || '').trim().length >= 2 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "68b03f1e-db53-4648-9363-930c809c1826",
+              "leftValue": "={{ ($json.body?.email || '').includes('@') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "f26101c6-cff3-43ff-a4dd-3832348e140f",
+              "leftValue": "={{ ($json.body?.message || '').trim().length >= 10 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        320,
+        16
+      ],
+      "id": "70cd3cff-a74d-4233-b720-a5485d85e8cd",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "text": "=Klient: {{ $json.body.name }} ({{ $json.body.company || 'brak firmy' }})\nEmail: {{ $json.body.email }}\nWiadomość: {{ $json.body.message }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "category",
+              "description": "Wybierz dokładnie jedną kategorię z: wdrozenie_ai, szkolenie, audyt, wspolpraca, spam",
+              "required": true
+            },
+            {
+              "name": "score",
+              "type": "number",
+              "description": "Ocena potencjału sprzedażowego w skali 1-5 (5 = konkretna potrzeba biznesowa / budżet / zespół, 3 = ogólne zapytanie, 1 = spam lub oferta sprzedaży dla nas).",
+              "required": true
+            },
+            {
+              "name": "priority",
+              "description": "Priorytet: \"high\" (dla score 4-5), \"medium\" (dla score 3), \"low\" (dla score 1-2).",
+              "required": true
+            },
+            {
+              "name": "summary",
+              "description": "Krótkie 1-zdaniowe podsumowanie po polsku, czego dokładnie potrzebuje nadawca.",
+              "required": true
+            },
+            {
+              "name": "draftReply",
+              "description": "Krótki, uprzejmy i profesjonalny szkic odpowiedzi po polsku (3-4 zdania) gotowy do wysłania klientowi. Dla spamu zwróć \"BRAK\".",
+              "required": true
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "Jesteś asystentem działu sprzedaży B2B. Klasyfikujesz przychodzące leady z formularza kontaktowego i przygotowujesz krótki szkic odpowiedzi po polsku. Zawsze wypełniaj wszystkie wymagane pola."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        -176
+      ],
+      "id": "12b45420-588f-4c83-8b90-da72d09a97f8",
+      "name": "Information Extractor",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        -32
+      ],
+      "id": "37e11228-2f2a-4b20-a274-fa7842e8b30e",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"error\": \"validation_error\",\n  \"message\": \"Required fields: name (min 2 chars), valid email, message (min 10 chars).\"\n}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        528,
+        112
+      ],
+      "id": "361aeb49-9e49-4ce8-9543-5c4eea394b20",
+      "name": "Return 400"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"error\": \"upstream_error\",\n  \"message\": \"AI classification failed\"\n}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        -64
+      ],
+      "id": "92d82aca-23cd-4943-871d-1f47c5eafcd3",
+      "name": "Return 502"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_YOUR_LEADS_DATA_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "category": "={{ $json.output.category }}",
+            "company": "={{ $('Webhook').item.json.body.company || '' }}",
+            "draftReply": "={{ $json.output.draftReply }}",
+            "email": "={{ $('Webhook').item.json.body.email }}",
+            "message": "={{ $('Webhook').item.json.body.message }}",
+            "name": "={{ $('Webhook').item.json.body.name }}",
+            "priority": "={{ $json.output.priority }}",
+            "score": "={{ Number($json.output.score) || 1 }}",
+            "summary": "={{ $json.output.summary }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "display": true,
+              "displayName": "name",
+              "id": "name",
+              "readOnly": false,
+              "removed": false,
+              "required": false,
+              "type": "string"
+            },
+            {
+              "display": true,
+              "displayName": "email",
+              "id": "email",
+              "readOnly": false,
+              "removed": false,
+              "required": false,
+              "type": "string"
+            },
+            {
+              "display": true,
+              "displayName": "company",
+              "id": "company",
+              "readOnly": false,
+              "removed": false,
+              "required": false,
+              "type": "string"
+            },
+            {
+              "display": true,
+              "displayName": "message",
+              "id": "message",
+              "readOnly": false,
+              "removed": false,
+              "required": false,
+              "type": "string"
+            },
+            {
+              "display": true,
+              "displayName": "category",
+              "id": "category",
+              "readOnly": false,
+              "removed": false,
+              "required": false,
+              "type": "string"
+            },
+            {
+              "display": true,
+              "displayName": "score",
+              "id": "score",
+              "readOnly": false,
+              "removed": false,
+              "required": false,
+              "type": "number"
+            },
+            {
+              "display": true,
+              "displayName": "priority",
+              "id": "priority",
+              "readOnly": false,
+              "removed": false,
+              "required": false,
+              "type": "string"
+            },
+            {
+              "display": true,
+              "displayName": "summary",
+              "id": "summary",
+              "readOnly": false,
+              "removed": false,
+              "required": false,
+              "type": "string"
+            },
+            {
+              "display": true,
+              "displayName": "draftReply",
+              "id": "draftReply",
+              "readOnly": false,
+              "removed": false,
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        -192
+      ],
+      "id": "701c255a-875d-430e-9afc-9da6ceab",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: \"received\", leadId: $json.id, category: $json.category, priority: $json.priority } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1136,
+        -192
+      ],
+      "id": "e0523f56-3e85-4945-b192-a2c7699d5f5f",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a7bdbf25-e963-41a7-b496-879595f44aee",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 4,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1312,
+        -192
+      ],
+      "id": "109eb3c7-06f4-447d-ae80-cc8353eb85d9",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "fromEmail": "sales@example.com",
+        "toEmail": "sales@example.com",
+        "subject": "=[GORĄCY LEAD {{ $json.score }}/5] {{ $json.name }} ({{ $json.company || 'brak firmy' }}) — {{ $json.category }}",
+        "emailFormat": "text",
+        "text": "=Nowy gorący lead (ID: {{ $json.id }})\nKlient: {{ $json.name }} | {{ $json.email }} | {{ $json.company || 'brak firmy' }}\nKategoria: {{ $json.category }} | Ocena: {{ $json.score }}/5 ({{ $json.priority }})\n\nPodsumowanie:\n{{ $json.summary }}\n\nWiadomość klienta:\n{{ $json.message }}\n\nGotowy szkic odpowiedzi:\n{{ $json.draftReply }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1568,
+        -208
+      ],
+      "id": "e1e3e312-5c44-46a4-9e75-2b6166c9483c",
+      "name": "Send an Email",
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_YOUR_SMTP_CREDENTIAL_ID",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return 400",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
