@@ -1,6 +1,6 @@
 # n8n Automations
 
-Production-oriented AI and workflow automation templates built in **n8n** — focused on practical business and media use cases (LLM batch triage, structured outputs, data tables, error handling).
+Production-oriented AI and workflow automation templates built in **n8n** — focused on practical business and media use cases (LLM batch triage, structured outputs, RAG, data tables, error handling).
 
 ## Workflows
 
@@ -8,6 +8,7 @@ Production-oriented AI and workflow automation templates built in **n8n** — fo
 |---|---|---|---|
 | 01 | [Newsroom Radar AI](./workflows/01-newsroom-radar-ai/) | Local RSS monitoring (Warsaw/Radom), LLM Batch Triage, radio lead & FB post generation, Data Table logging, SMTP alerts | `n8n`, `Gemini API`, `Data Tables`, `SMTP` |
 | 02 | [Invoice Extractor AI](./workflows/02-invoice-extractor-ai/) | Dual-trigger (Form + IMAP) multi-PDF invoice extractor, Polish MF White List VAT check, duplicate protection & accounting validation | `n8n`, `Gemini API`, `MF VAT API`, `Data Tables`, `IMAP/SMTP` |
+| 03 | [PDF RAG Assistant](./workflows/03-pdf-rag-assistant/) | PDF ingestion (chunking + Gemini embeddings) & conversational AI Agent with memory answering strictly from uploaded documents | `n8n`, `Gemini API`, `RAG`, `Vector Store`, `AI Agent` |
 
 ## Usage
 
